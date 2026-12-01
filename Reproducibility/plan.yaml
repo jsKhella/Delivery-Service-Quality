@@ -1,0 +1,382 @@
+job_type: research
+job_title: "Olist parcel delivery quality: on-time performance, root causes of lateness and customer impact (Brazil, 2016-2018)"
+key_results: [n_orders_kept, on_time_rate_pct, late_share_pct, mean_lead_time_days, p90_lead_time_days, worst_lane_on_time_pct, worst_category_on_time_pct, worst_seller_on_time_pct, seller_cause_share_pct, carrier_cause_share_pct, n_sellers_pareto80, n_lanes_pareto80, mean_score_on_time, mean_score_late_1_3, mean_score_late_over_3, score_drop_over_3]
+notes: "Olist public e-commerce dataset (9 CSV files). This is parcel delivery, not full-truckload freight. One cleaned order-level table (S01) feeds every later step. Durations other than delay are fractional days from the timestamps. Percentiles use linear interpolation (pandas default, DuckDB quantile_cont). Groups with fewer than 30 orders are listed in tables but not used for best/worst rankings. Blind checks use DuckDB SQL."
+report_items:
+  - id: T0
+    kind: table
+    title: "Data-quality log: what was found, fixed or removed, and why"
+    question: Q1
+    data: "S02:outputs/dq_log_full.csv"
+  - id: T1
+    kind: table
+    title: "Headline delivery KPIs, all delivered orders"
+    question: Q1
+    data: "S03:outputs/t1_headline_kpis.csv"
+  - id: C1
+    kind: chart
+    title: "On-time rate and late share by month of purchase"
+    question: Q1
+    data: "S03:outputs/c1_monthly.csv"
+    chart: {type: line, x: month, y: [on_time_rate_pct, late_share_pct], y_label: "% of delivered orders"}
+  - id: T2
+    kind: table
+    title: "Delivery KPIs by lane (seller state to customer state)"
+    question: Q1
+    data: "S04:outputs/t2_lanes.csv"
+  - id: C2
+    kind: chart
+    title: "Ten best and ten worst lanes by on-time rate (lanes with 30 or more orders)"
+    question: Q1
+    data: "S04:outputs/c2_lanes_best_worst.csv"
+    chart: {type: bar, x: lane, y: [on_time_rate_pct], y_label: "On-time rate, %"}
+  - id: T3
+    kind: table
+    title: "Delivery KPIs by product category"
+    question: Q1
+    data: "S04:outputs/t3_categories.csv"
+  - id: C3
+    kind: chart
+    title: "Product categories compared on on-time rate (categories with 30 or more orders)"
+    question: Q1
+    data: "S04:outputs/c3_categories.csv"
+    chart: {type: bar, x: category, y: [on_time_rate_pct], y_label: "On-time rate, %"}
+  - id: T4
+    kind: table
+    title: "Delivery KPIs by seller (sellers with 30 or more delivered orders)"
+    question: Q1
+    data: "S04:outputs/t4_sellers.csv"
+  - id: C4
+    kind: chart
+    title: "Late orders by main cause: seller handling versus carrier transit"
+    question: Q2
+    data: "S05:outputs/c4_cause_share.csv"
+    chart: {type: pie, x: cause, y: [share_pct], y_label: "% of late orders"}
+  - id: C5
+    kind: chart
+    title: "Pareto of late orders by seller, with the 80% line"
+    question: Q2
+    data: "S05:outputs/c5_pareto_sellers.csv"
+    chart: {type: line, x: seller_rank, y: [cum_late_share_pct, cutoff_pct], y_label: "Cumulative % of late orders"}
+  - id: C6
+    kind: chart
+    title: "Pareto of late orders by lane, with the 80% line"
+    question: Q2
+    data: "S05:outputs/c6_pareto_lanes.csv"
+    chart: {type: line, x: lane_rank, y: [cum_late_share_pct, cutoff_pct], y_label: "Cumulative % of late orders"}
+  - id: T5
+    kind: table
+    title: "Sellers and lanes in the 80% group of late orders"
+    question: Q2
+    data: "S05:outputs/t5_pareto_groups.csv"
+  - id: T6
+    kind: table
+    title: "Average review score by lateness band"
+    question: Q3
+    data: "S06:outputs/t6_review_bands.csv"
+  - id: C7
+    kind: chart
+    title: "Average review score by lateness band"
+    question: Q3
+    data: "S06:outputs/t6_review_bands.csv"
+    chart: {type: column, x: band, y: [mean_review_score], y_label: "Average review score (1-5)"}
+  - id: T7
+    kind: table
+    title: "Three recommended actions, each with its supporting number"
+    question: Q4
+    data: "S07:outputs/t7_actions.csv"
+steps:
+  - id: S01
+    title: Clean the orders and build one row per delivered order
+    kind: data
+    goal: "Join orders, order items, customers, sellers, products and the category translation into one table with one row per kept order. Keep status 'delivered' with all five date fields present. Remove orders delivered before purchase or with estimated delivery before purchase. Columns: order_id, purchase_ts, approved_ts, carrier_ts, delivered_ts, estimated_date, month (YYYY-MM of purchase), customer_state, n_sellers, seller_id and seller_state (blank if n_sellers > 1), lane ('SS-CC' seller state to customer state, blank if n_sellers > 1), n_categories, category (English name, Portuguese name if untranslated, 'unknown' if the product has no category, blank if n_categories > 1), delay_days (whole days: delivered calendar date minus estimated date), is_late (1 if delay_days > 0 else 0), lead_time_days, handling_days, transit_days (fractional days), flag_negative_handling, flag_negative_transit, flag_outlier (lead time above Q3 + 3 x IQR of lead time, kept but flagged). Write a data-quality log (check, found, action, reason, n_orders) covering every removal reason, negative durations, delivery before purchase, estimated before purchase, extreme outliers, multi-seller and multi-category orders, missing and untranslated categories, and seller ids without a match."
+    brief_sections: [Definitions, Assumptions, Scope, Out of scope]
+    inputs: ["raw:olist_orders_dataset.csv", "raw:olist_order_items_dataset.csv", "raw:olist_customers_dataset.csv", "raw:olist_sellers_dataset.csv", "raw:olist_products_dataset.csv", "raw:product_category_name_translation.csv"]
+    outputs: ["outputs/orders_clean.csv", "outputs/dq_log_orders.csv"]
+    results: [n_orders_raw, n_orders_delivered, n_removed_missing_dates, n_removed_impossible_dates, n_orders_kept, n_multi_seller_orders, n_multi_category_orders, n_unknown_category_orders, n_negative_handling, n_negative_transit, n_outlier_orders]
+    definitions:
+      n_orders_raw: "Number of rows (orders) in the raw orders file, all statuses."
+      n_orders_delivered: "Orders with order_status 'delivered' in the raw orders file."
+      n_removed_missing_dates: "Delivered orders removed because at least one of purchase, approved, handed-to-carrier, delivered-to-customer or estimated-delivery date is missing."
+      n_removed_impossible_dates: "Delivered orders with all dates present that are removed because the delivered-to-customer timestamp is before the purchase timestamp or the estimated delivery date is before the purchase calendar date."
+      n_orders_kept: "Rows of orders_clean.csv: delivered orders with all five dates present and no impossible dates, one row per order."
+      n_multi_seller_orders: "Kept orders whose items in the raw order items file carry more than one distinct seller_id."
+      n_multi_category_orders: "Kept orders whose items map to more than one distinct product category (after translation, 'unknown' counted as a category)."
+      n_unknown_category_orders: "Kept single-category orders whose category is 'unknown' because the product has no category name in the raw products file."
+      n_negative_handling: "Kept orders where handed-to-carrier timestamp is before purchase-approved timestamp (handling_days < 0)."
+      n_negative_transit: "Kept orders where delivered-to-customer timestamp is before handed-to-carrier timestamp (transit_days < 0)."
+      n_outlier_orders: "Kept orders with lead_time_days above Q3 + 3 x IQR of lead_time_days over all kept orders (flagged, not removed)."
+    model: sonnet
+    critical: true
+    replication_method: "Rebuild the order-level table and all counts with DuckDB SQL (./cq sql) directly from the raw CSVs, using GROUP BY on order_id for sellers and categories, instead of pandas merges."
+    tolerance_pct: 0.1
+    checks:
+      - {type: row_count, file: outputs/orders_clean.csv, min: 90000, max: 96478}
+      - {type: unique, file: outputs/orders_clean.csv, columns: [order_id]}
+      - {type: no_missing, file: outputs/orders_clean.csv, columns: [order_id, purchase_ts, approved_ts, carrier_ts, delivered_ts, estimated_date, month, customer_state, n_sellers, n_categories, delay_days, is_late, lead_time_days, handling_days, transit_days]}
+      - {type: range, file: outputs/orders_clean.csv, column: lead_time_days, min: 0, max: 400}
+      - {type: range, file: outputs/orders_clean.csv, column: delay_days, min: -200, max: 250}
+      - {type: range, file: outputs/orders_clean.csv, column: is_late, min: 0, max: 1}
+      - {type: range, file: outputs/orders_clean.csv, column: n_sellers, min: 1, max: 10}
+      - {type: row_count, file: outputs/dq_log_orders.csv, min: 8, max: 40}
+      - {type: no_missing, file: outputs/dq_log_orders.csv, columns: [check, found, action, reason, n_orders]}
+      - {type: result_range, result: n_orders_raw, min: 99441, max: 99441}
+      - {type: result_range, result: n_orders_delivered, min: 96000, max: 97000}
+      - {type: result_range, result: n_orders_kept, min: 90000, max: 96478}
+      - {type: result_range, result: n_removed_missing_dates, min: 0, max: 500}
+      - {type: result_range, result: n_multi_seller_orders, min: 200, max: 5000}
+      - {type: result_range, result: n_multi_category_orders, min: 50, max: 5000}
+    expectations:
+      - {type: row_count, file: outputs/orders_clean.csv, min: 90000, max: 96478,
+         why: "The plan assumes about 96,000 delivered orders survive cleaning, a big loss would change what the KPIs represent."}
+      - {type: share_present, file: outputs/orders_clean.csv, column: lane, min_pct: 95,
+         why: "Seller, lane and root-cause steps use only single-seller orders, they must be the large majority."}
+      - {type: share_present, file: outputs/orders_clean.csv, column: category, min_pct: 95,
+         why: "The category breakdown drops multi-category orders, they must be few for T3 and C3 to be representative."}
+    time_min: 30
+    time_max: 45
+    stop_and_ask: "More than 1% of delivered orders lack a date, or any order_id in orders has no customer match, or more than 1% of order items have a seller_id without a match in the sellers file, or delivered orders exist with no item rows."
+  - id: S02
+    title: Clean reviews and locations and complete the data-quality log
+    kind: data
+    goal: "Reviews: keep one review per order, the most recent by review_creation_date, ties broken by the later review_answer_timestamp, then by review_id. Write order_reviews.csv with one row per kept order (from S01) and its review_score (blank if the order has no review). Geolocation: drop points outside Brazil's bounding box (latitude -34 to 5.5, longitude -74 to -34), average latitude and longitude per zip code prefix. Append rows for duplicate reviews, review_ids shared by several orders, orders without review and geolocation points dropped to the S01 log, giving dq_log_full.csv (same columns)."
+    brief_sections: [Definitions, Assumptions, Out of scope]
+    inputs: ["S01:outputs/orders_clean.csv", "S01:outputs/dq_log_orders.csv", "raw:olist_order_reviews_dataset.csv", "raw:olist_geolocation_dataset.csv"]
+    outputs: ["outputs/order_reviews.csv", "outputs/geo_zip_clean.csv", "outputs/dq_log_full.csv"]
+    results: [n_review_rows_raw, n_reviews_dropped_duplicate, n_kept_orders_with_review, n_kept_orders_without_review, n_geo_points_outside_brazil, n_geo_zip_prefixes]
+    definitions:
+      n_review_rows_raw: "Number of rows in the raw reviews file."
+      n_reviews_dropped_duplicate: "Review rows in the raw reviews file removed by keeping only the most recent review per order_id (rows minus distinct order_ids)."
+      n_kept_orders_with_review: "Orders in orders_clean.csv that have a review score after deduplication."
+      n_kept_orders_without_review: "Orders in orders_clean.csv with no review in the raw reviews file."
+      n_geo_points_outside_brazil: "Rows of the raw geolocation file outside latitude -34 to 5.5 or longitude -74 to -34."
+      n_geo_zip_prefixes: "Distinct zip code prefixes in geo_zip_clean.csv after dropping points outside Brazil."
+    model: sonnet
+    critical: false
+    checks:
+      - {type: unique, file: outputs/order_reviews.csv, columns: [order_id]}
+      - {type: row_count, file: outputs/order_reviews.csv, min: 90000, max: 96478}
+      - {type: range, file: outputs/order_reviews.csv, column: review_score, min: 1, max: 5}
+      - {type: unique, file: outputs/geo_zip_clean.csv, columns: [geolocation_zip_code_prefix]}
+      - {type: range, file: outputs/geo_zip_clean.csv, column: geolocation_lat, min: -34, max: 5.5}
+      - {type: range, file: outputs/geo_zip_clean.csv, column: geolocation_lng, min: -74, max: -34}
+      - {type: row_count, file: outputs/dq_log_full.csv, min: 10, max: 50}
+      - {type: no_missing, file: outputs/dq_log_full.csv, columns: [check, found, action, reason, n_orders]}
+      - {type: result_range, result: n_review_rows_raw, min: 99224, max: 99224}
+      - {type: result_range, result: n_reviews_dropped_duplicate, min: 0, max: 3000}
+      - {type: result_range, result: n_kept_orders_without_review, min: 0, max: 5000}
+    expectations:
+      - {type: share_present, file: outputs/order_reviews.csv, column: review_score, min_pct: 95,
+         why: "Q3 compares review scores across lateness bands, most kept orders need a score."}
+    time_min: 20
+    time_max: 35
+    stop_and_ask: "The review_creation_date or review_score columns are missing or unparseable, or more than 5% of kept orders have no review."
+  - id: S03
+    title: Overall delivery performance and the trend by month
+    kind: analysis
+    goal: "From orders_clean.csv (all kept orders, each order once) compute on-time rate, late share, mean and 90th-percentile lead time, mean delay of late orders. Write t1_headline_kpis.csv (columns kpi, value, unit) and c1_monthly.csv with one row per purchase month: month, n_orders, on_time_rate_pct, late_share_pct, mean_lead_time_days, p90_lead_time_days, sorted by month."
+    brief_sections: [Research questions, Definitions, Report spec]
+    inputs: ["S01:outputs/orders_clean.csv"]
+    outputs: ["outputs/t1_headline_kpis.csv", "outputs/c1_monthly.csv"]
+    results: [n_late_orders, on_time_rate_pct, late_share_pct, mean_lead_time_days, p90_lead_time_days, mean_delay_late_days, n_months, best_month_late_share_pct, worst_month_late_share_pct]
+    definitions:
+      n_late_orders: "Kept orders (orders_clean.csv) with delay_days > 0."
+      on_time_rate_pct: "Share of kept orders with delay_days <= 0, in % of all kept orders."
+      late_share_pct: "Share of kept orders with delay_days > 0, in % of all kept orders."
+      mean_lead_time_days: "Mean of lead_time_days (delivered timestamp minus purchase timestamp, fractional days) over all kept orders."
+      p90_lead_time_days: "90th percentile of lead_time_days over all kept orders, linear interpolation, in days."
+      mean_delay_late_days: "Mean of delay_days over kept orders with delay_days > 0, in whole days averaged."
+      n_months: "Distinct purchase months (YYYY-MM) among kept orders."
+      best_month_late_share_pct: "Lowest monthly late share in %, among purchase months with 100 or more kept orders."
+      worst_month_late_share_pct: "Highest monthly late share in %, among purchase months with 100 or more kept orders."
+    model: sonnet
+    critical: true
+    replication_method: "Compute the same KPIs with DuckDB SQL (./cq sql): COUNT with CASE for on-time and late, AVG and quantile_cont(0.9) for lead time, GROUP BY month, instead of pandas."
+    tolerance_pct: 0.2
+    checks:
+      - {type: row_count, file: outputs/t1_headline_kpis.csv, min: 4, max: 10}
+      - {type: no_missing, file: outputs/t1_headline_kpis.csv, columns: [kpi, value, unit]}
+      - {type: row_count, file: outputs/c1_monthly.csv, min: 20, max: 26}
+      - {type: unique, file: outputs/c1_monthly.csv, columns: [month]}
+      - {type: no_missing, file: outputs/c1_monthly.csv, columns: [month, n_orders, on_time_rate_pct, late_share_pct, mean_lead_time_days, p90_lead_time_days]}
+      - {type: range, file: outputs/c1_monthly.csv, column: on_time_rate_pct, min: 0, max: 100}
+      - {type: range, file: outputs/c1_monthly.csv, column: late_share_pct, min: 0, max: 100}
+      - {type: range, file: outputs/c1_monthly.csv, column: n_orders, min: 1, max: 10000}
+      - {type: result_range, result: on_time_rate_pct, min: 80, max: 98}
+      - {type: result_range, result: late_share_pct, min: 2, max: 20}
+      - {type: result_range, result: mean_lead_time_days, min: 6, max: 25}
+      - {type: result_range, result: p90_lead_time_days, min: 12, max: 45}
+      - {type: result_range, result: n_months, min: 20, max: 26}
+    time_min: 20
+    time_max: 30
+    stop_and_ask: "On-time rate and late share do not add to 100%, or purchase months fall outside 2016-09 to 2018-10."
+  - id: S04
+    title: Delivery performance by lane, product category and seller
+    kind: analysis
+    goal: "Same KPIs as S03 (n_orders, n_late, on_time_rate_pct, late_share_pct, mean_lead_time_days, p90_lead_time_days) per group. Lanes and sellers use single-seller orders only. Categories use single-category orders only ('unknown' kept as its own row). t2_lanes.csv: every lane. c2_lanes_best_worst.csv: the 10 best and 10 worst lanes by on-time rate among lanes with 30 or more orders (columns lane, group, n_orders, on_time_rate_pct), sorted by on-time rate, ties broken by more orders. t3_categories.csv: every category. c3_categories.csv: categories with 30 or more orders, sorted by on-time rate. t4_sellers.csv: sellers with 30 or more single-seller orders, with seller_state, sorted by on-time rate."
+    brief_sections: [Research questions, Definitions, Assumptions, Report spec]
+    inputs: ["S01:outputs/orders_clean.csv"]
+    outputs: ["outputs/t2_lanes.csv", "outputs/c2_lanes_best_worst.csv", "outputs/t3_categories.csv", "outputs/c3_categories.csv", "outputs/t4_sellers.csv"]
+    results: [n_lanes, n_lanes_30plus, best_lane_on_time_pct, worst_lane_on_time_pct, n_categories, best_category_on_time_pct, worst_category_on_time_pct, n_sellers_with_orders, n_sellers_ranked, n_sellers_below_30, best_seller_on_time_pct, worst_seller_on_time_pct, median_seller_on_time_pct]
+    definitions:
+      n_lanes: "Distinct lanes among kept single-seller orders."
+      n_lanes_30plus: "Lanes with 30 or more kept single-seller orders."
+      best_lane_on_time_pct: "Highest lane on-time rate in %, among lanes with 30 or more kept single-seller orders."
+      worst_lane_on_time_pct: "Lowest lane on-time rate in %, among lanes with 30 or more kept single-seller orders."
+      n_categories: "Distinct categories (including 'unknown') among kept single-category orders."
+      best_category_on_time_pct: "Highest category on-time rate in %, among categories with 30 or more kept single-category orders."
+      worst_category_on_time_pct: "Lowest category on-time rate in %, among categories with 30 or more kept single-category orders."
+      n_sellers_with_orders: "Distinct seller_id among kept single-seller orders."
+      n_sellers_ranked: "Sellers with 30 or more kept single-seller orders (rows of t4_sellers.csv)."
+      n_sellers_below_30: "Sellers with 1 to 29 kept single-seller orders, left out of the seller ranking."
+      best_seller_on_time_pct: "Highest seller on-time rate in %, among ranked sellers."
+      worst_seller_on_time_pct: "Lowest seller on-time rate in %, among ranked sellers."
+      median_seller_on_time_pct: "Median of seller on-time rates in %, among ranked sellers."
+    model: sonnet
+    critical: true
+    replication_method: "Recompute the lane, category and seller groupings with DuckDB SQL (./cq sql) GROUP BY with HAVING COUNT(*) >= 30, instead of pandas groupby."
+    tolerance_pct: 0.2
+    checks:
+      - {type: row_count, file: outputs/t2_lanes.csv, min: 100, max: 729}
+      - {type: unique, file: outputs/t2_lanes.csv, columns: [lane]}
+      - {type: no_missing, file: outputs/t2_lanes.csv, columns: [lane, n_orders, n_late, on_time_rate_pct, late_share_pct, mean_lead_time_days, p90_lead_time_days]}
+      - {type: range, file: outputs/t2_lanes.csv, column: on_time_rate_pct, min: 0, max: 100}
+      - {type: row_count, file: outputs/c2_lanes_best_worst.csv, min: 20, max: 20}
+      - {type: unique, file: outputs/c2_lanes_best_worst.csv, columns: [lane]}
+      - {type: no_missing, file: outputs/c2_lanes_best_worst.csv, columns: [lane, group, n_orders, on_time_rate_pct]}
+      - {type: range, file: outputs/c2_lanes_best_worst.csv, column: n_orders, min: 30, max: 100000}
+      - {type: row_count, file: outputs/t3_categories.csv, min: 60, max: 80}
+      - {type: unique, file: outputs/t3_categories.csv, columns: [category]}
+      - {type: no_missing, file: outputs/t3_categories.csv, columns: [category, n_orders, n_late, on_time_rate_pct, late_share_pct, mean_lead_time_days, p90_lead_time_days]}
+      - {type: range, file: outputs/t3_categories.csv, column: on_time_rate_pct, min: 0, max: 100}
+      - {type: row_count, file: outputs/c3_categories.csv, min: 30, max: 80}
+      - {type: unique, file: outputs/c3_categories.csv, columns: [category]}
+      - {type: no_missing, file: outputs/c3_categories.csv, columns: [category, n_orders, on_time_rate_pct]}
+      - {type: range, file: outputs/c3_categories.csv, column: n_orders, min: 30, max: 100000}
+      - {type: row_count, file: outputs/t4_sellers.csv, min: 200, max: 1500}
+      - {type: unique, file: outputs/t4_sellers.csv, columns: [seller_id]}
+      - {type: no_missing, file: outputs/t4_sellers.csv, columns: [seller_id, seller_state, n_orders, n_late, on_time_rate_pct, late_share_pct, mean_lead_time_days, p90_lead_time_days]}
+      - {type: range, file: outputs/t4_sellers.csv, column: n_orders, min: 30, max: 100000}
+      - {type: range, file: outputs/t4_sellers.csv, column: on_time_rate_pct, min: 0, max: 100}
+      - {type: result_range, result: n_lanes_30plus, min: 20, max: 729}
+      - {type: result_range, result: median_seller_on_time_pct, min: 75, max: 100}
+    time_min: 30
+    time_max: 45
+    stop_and_ask: "Fewer than 20 lanes have 30 or more orders, or the category count differs from the translation file by more than 5 categories."
+  - id: S05
+    title: Why orders are late - seller or carrier - and which sellers and lanes cause most late orders
+    kind: analysis
+    goal: "Use kept single-seller orders. Lane medians of handling_days and transit_days are computed over all such orders on the lane that have no negative duration flag. For each late order without a negative duration flag, seller excess = handling_days minus lane median handling, carrier excess = transit_days minus lane median transit, main cause = the larger excess (seller or carrier, 'tie' if equal). Write root_cause_orders.csv (order_id, lane, seller_id, seller_excess_days, carrier_excess_days, main_cause), c4_cause_share.csv (cause, n_late_orders, share_pct). Pareto over all late single-seller orders: rank sellers and lanes by late order count (ties by id), cumulative share, 80% group = smallest top set reaching 80%. c5_pareto_sellers.csv: one row per block of 10 ranked sellers (seller_rank = rank at end of block, cum_late_share_pct at that rank, cutoff_pct = 80). c6_pareto_lanes.csv: one row per ranked lane (lane_rank, lane, late_orders, cum_late_share_pct, cutoff_pct = 80). t5_pareto_groups.csv: one row per member of the seller and lane 80% groups (group_type, member, rank, late_orders, cum_late_share_pct, n_orders, on_time_rate_pct)."
+    brief_sections: [Research questions, Definitions, Assumptions, Report spec]
+    inputs: ["S01:outputs/orders_clean.csv"]
+    outputs: ["outputs/root_cause_orders.csv", "outputs/c4_cause_share.csv", "outputs/c5_pareto_sellers.csv", "outputs/c6_pareto_lanes.csv", "outputs/t5_pareto_groups.csv"]
+    results: [n_late_single_seller, n_late_excluded_negative, n_late_root_cause, seller_cause_share_pct, carrier_cause_share_pct, n_tie_cause, n_sellers_with_late, n_sellers_pareto80, share_sellers_pareto80_pct, n_lanes_with_late, n_lanes_pareto80, share_lanes_pareto80_pct, top_lane_late_share_pct]
+    definitions:
+      n_late_single_seller: "Kept single-seller orders with delay_days > 0 (Pareto denominator)."
+      n_late_excluded_negative: "Late single-seller orders left out of the root-cause split because handling_days or transit_days is negative."
+      n_late_root_cause: "Late single-seller orders with no negative duration, given a main cause (rows of root_cause_orders.csv)."
+      seller_cause_share_pct: "Share of n_late_root_cause orders whose main cause is the seller, in %."
+      carrier_cause_share_pct: "Share of n_late_root_cause orders whose main cause is the carrier, in %."
+      n_tie_cause: "Late orders in root_cause_orders.csv where seller excess equals carrier excess."
+      n_sellers_with_late: "Distinct sellers with at least one late single-seller order."
+      n_sellers_pareto80: "Number of sellers in the smallest top-ranked set holding at least 80% of late single-seller orders."
+      share_sellers_pareto80_pct: "Sellers in the 80% group as a percentage of all sellers with at least one late single-seller order, in %."
+      n_lanes_with_late: "Distinct lanes with at least one late single-seller order."
+      n_lanes_pareto80: "Number of lanes in the smallest top-ranked set holding at least 80% of late single-seller orders."
+      share_lanes_pareto80_pct: "Lanes in the 80% group as a percentage of all lanes with at least one late single-seller order, in %."
+      top_lane_late_share_pct: "Late orders on the lane with the most late orders, as % of n_late_single_seller."
+    model: sonnet
+    critical: true
+    replication_method: "Recompute lane medians, excesses, cause shares and Pareto cut-offs with DuckDB SQL (./cq sql) using median() window/GROUP BY and a cumulative SUM OVER (ORDER BY late_orders DESC, id) instead of pandas."
+    tolerance_pct: 0.2
+    checks:
+      - {type: unique, file: outputs/root_cause_orders.csv, columns: [order_id]}
+      - {type: no_missing, file: outputs/root_cause_orders.csv, columns: [order_id, lane, seller_id, seller_excess_days, carrier_excess_days, main_cause]}
+      - {type: row_count, file: outputs/root_cause_orders.csv, min: 1000, max: 20000}
+      - {type: row_count, file: outputs/c4_cause_share.csv, min: 2, max: 3}
+      - {type: no_missing, file: outputs/c4_cause_share.csv, columns: [cause, n_late_orders, share_pct]}
+      - {type: range, file: outputs/c4_cause_share.csv, column: share_pct, min: 0, max: 100}
+      - {type: row_count, file: outputs/c5_pareto_sellers.csv, min: 10, max: 1000}
+      - {type: unique, file: outputs/c5_pareto_sellers.csv, columns: [seller_rank]}
+      - {type: no_missing, file: outputs/c5_pareto_sellers.csv, columns: [seller_rank, cum_late_share_pct, cutoff_pct]}
+      - {type: range, file: outputs/c5_pareto_sellers.csv, column: cum_late_share_pct, min: 0, max: 100}
+      - {type: row_count, file: outputs/c6_pareto_lanes.csv, min: 20, max: 729}
+      - {type: unique, file: outputs/c6_pareto_lanes.csv, columns: [lane_rank]}
+      - {type: no_missing, file: outputs/c6_pareto_lanes.csv, columns: [lane_rank, lane, late_orders, cum_late_share_pct, cutoff_pct]}
+      - {type: range, file: outputs/c6_pareto_lanes.csv, column: cum_late_share_pct, min: 0, max: 100}
+      - {type: row_count, file: outputs/t5_pareto_groups.csv, min: 2, max: 3000}
+      - {type: no_missing, file: outputs/t5_pareto_groups.csv, columns: [group_type, member, rank, late_orders, cum_late_share_pct]}
+      - {type: result_range, result: seller_cause_share_pct, min: 0, max: 100}
+      - {type: result_range, result: carrier_cause_share_pct, min: 0, max: 100}
+      - {type: result_range, result: n_late_single_seller, min: 1000, max: 20000}
+    time_min: 30
+    time_max: 45
+    stop_and_ask: "More than 10% of late orders have a negative duration, or seller and carrier shares plus ties do not add to 100%."
+  - id: S06
+    title: How lateness affects customer review scores
+    kind: analysis
+    goal: "Join orders_clean.csv to order_reviews.csv (one review per order). Assign each kept order with a review to a lateness band: 'on time or early' (delay_days <= 0), '1 to 3 days late' (1 to 3), 'more than 3 days late' (> 3). Write t6_review_bands.csv with columns band, n_orders, mean_review_score, in that band order."
+    brief_sections: [Research questions, Definitions, Report spec]
+    inputs: ["S01:outputs/orders_clean.csv", "S02:outputs/order_reviews.csv"]
+    outputs: ["outputs/t6_review_bands.csv"]
+    results: [n_orders_scored, n_scored_on_time, n_scored_late_1_3, n_scored_late_over_3, mean_score_on_time, mean_score_late_1_3, mean_score_late_over_3, score_drop_1_3, score_drop_over_3]
+    definitions:
+      n_orders_scored: "Kept orders that have a review score after deduplication."
+      n_scored_on_time: "Scored kept orders with delay_days <= 0."
+      n_scored_late_1_3: "Scored kept orders with delay_days from 1 to 3."
+      n_scored_late_over_3: "Scored kept orders with delay_days above 3."
+      mean_score_on_time: "Mean review score (1-5) of scored kept orders with delay_days <= 0."
+      mean_score_late_1_3: "Mean review score (1-5) of scored kept orders with delay_days from 1 to 3."
+      mean_score_late_over_3: "Mean review score (1-5) of scored kept orders with delay_days above 3."
+      score_drop_1_3: "mean_score_on_time minus mean_score_late_1_3, in score points."
+      score_drop_over_3: "mean_score_on_time minus mean_score_late_over_3, in score points."
+    model: sonnet
+    critical: true
+    replication_method: "Recompute the bands and mean scores with DuckDB SQL (./cq sql), deduplicating reviews independently from the raw reviews file with ROW_NUMBER() OVER (PARTITION BY order_id ORDER BY review_creation_date DESC, review_answer_timestamp DESC, review_id DESC)."
+    tolerance_pct: 0.2
+    checks:
+      - {type: row_count, file: outputs/t6_review_bands.csv, min: 3, max: 3}
+      - {type: unique, file: outputs/t6_review_bands.csv, columns: [band]}
+      - {type: no_missing, file: outputs/t6_review_bands.csv, columns: [band, n_orders, mean_review_score]}
+      - {type: range, file: outputs/t6_review_bands.csv, column: mean_review_score, min: 1, max: 5}
+      - {type: range, file: outputs/t6_review_bands.csv, column: n_orders, min: 100, max: 96478}
+      - {type: result_range, result: mean_score_on_time, min: 3.8, max: 4.7}
+      - {type: result_range, result: mean_score_late_1_3, min: 2.0, max: 4.6}
+      - {type: result_range, result: mean_score_late_over_3, min: 1.0, max: 3.8}
+      - {type: result_range, result: n_orders_scored, min: 85000, max: 96478}
+    time_min: 15
+    time_max: 25
+    stop_and_ask: "A band has fewer than 100 scored orders, or the late bands score higher than the on-time band."
+  - id: S07
+    title: Three recommended actions
+    kind: report
+    goal: "Pick the three actions that would fix the biggest problems first, based only on declared results of S03 to S06 (no new calculation). Write t7_actions.csv with columns rank, action, problem_addressed, supporting_result_id, supporting_value. Each supporting_result_id must be a declared result id and supporting_value its exact value."
+    brief_sections: [Research questions, Answer standard, Report spec, Out of scope]
+    inputs: ["S03:outputs/t1_headline_kpis.csv", "S03:outputs/c1_monthly.csv", "S04:outputs/t2_lanes.csv", "S04:outputs/t4_sellers.csv", "S05:outputs/c4_cause_share.csv", "S05:outputs/t5_pareto_groups.csv", "S06:outputs/t6_review_bands.csv"]
+    outputs: ["outputs/t7_actions.csv"]
+    model: opus
+    model_reason: "Choosing and prioritising three actions from the evidence is a judgment call that the Q4 answer rests on."
+    critical: false
+    checks:
+      - {type: row_count, file: outputs/t7_actions.csv, min: 3, max: 3}
+      - {type: unique, file: outputs/t7_actions.csv, columns: [rank]}
+      - {type: no_missing, file: outputs/t7_actions.csv, columns: [rank, action, problem_addressed, supporting_result_id, supporting_value]}
+      - {type: range, file: outputs/t7_actions.csv, column: rank, min: 1, max: 3}
+    time_min: 15
+    time_max: 25
+    stop_and_ask: "An action would need a number that no earlier step declared, or needs data that is out of scope (freight cost, distance)."
+  - id: S08
+    title: Write the findings
+    kind: findings
+    goal: "Apply the Brief's Answer standard to Q1 to Q4 and write research_findings.md from the template, citing only declared results. State the parcel-not-truckload framing, the excluded order counts (multi-seller, multi-category, sellers below 30, orders without review) and the unverified licence and data version."
+    brief_sections: [Research questions, Answer standard, Definitions, Assumptions, Scope, Out of scope, Report spec]
+    inputs: ["S02:outputs/dq_log_full.csv", "S03:outputs/t1_headline_kpis.csv", "S03:outputs/c1_monthly.csv", "S04:outputs/t2_lanes.csv", "S04:outputs/t3_categories.csv", "S04:outputs/t4_sellers.csv", "S05:outputs/c4_cause_share.csv", "S05:outputs/t5_pareto_groups.csv", "S06:outputs/t6_review_bands.csv", "S07:outputs/t7_actions.csv"]
+    outputs: ["research_findings.md"]
+    model: opus
+    model_reason: "The answers must follow the pre-set answer standard and state caveats and exclusions fairly."
+    critical: false
+    checks:
+      - {type: file_exists, file: research_findings.md}
+    time_min: 20
+    time_max: 35
+    stop_and_ask: "A question can only be partly answered and the missing part is not quantified in any declared result."

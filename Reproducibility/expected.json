@@ -1,0 +1,373 @@
+{
+  "report_id": "20261201T225118-9866fc4c78",
+  "results": {
+    "n_orders_raw": {
+      "value": 99441.0,
+      "unit": "orders",
+      "step": "S01"
+    },
+    "n_orders_delivered": {
+      "value": 96478.0,
+      "unit": "orders",
+      "step": "S01"
+    },
+    "n_removed_missing_dates": {
+      "value": 23.0,
+      "unit": "orders",
+      "step": "S01"
+    },
+    "n_removed_impossible_dates": {
+      "value": 0.0,
+      "unit": "orders",
+      "step": "S01"
+    },
+    "n_orders_kept": {
+      "value": 96455.0,
+      "unit": "orders",
+      "step": "S01"
+    },
+    "n_multi_seller_orders": {
+      "value": 1275.0,
+      "unit": "orders",
+      "step": "S01"
+    },
+    "n_multi_category_orders": {
+      "value": 780.0,
+      "unit": "orders",
+      "step": "S01"
+    },
+    "n_unknown_category_orders": {
+      "value": 1331.0,
+      "unit": "orders",
+      "step": "S01"
+    },
+    "n_negative_handling": {
+      "value": 1350.0,
+      "unit": "orders",
+      "step": "S01"
+    },
+    "n_negative_transit": {
+      "value": 23.0,
+      "unit": "orders",
+      "step": "S01"
+    },
+    "n_outlier_orders": {
+      "value": 1369.0,
+      "unit": "orders",
+      "step": "S01"
+    },
+    "n_review_rows_raw": {
+      "value": 99224.0,
+      "unit": "rows",
+      "step": "S02"
+    },
+    "n_reviews_dropped_duplicate": {
+      "value": 551.0,
+      "unit": "rows",
+      "step": "S02"
+    },
+    "n_kept_orders_with_review": {
+      "value": 95809.0,
+      "unit": "orders",
+      "step": "S02"
+    },
+    "n_kept_orders_without_review": {
+      "value": 646.0,
+      "unit": "orders",
+      "step": "S02"
+    },
+    "n_geo_points_outside_brazil": {
+      "value": 42.0,
+      "unit": "rows",
+      "step": "S02"
+    },
+    "n_geo_zip_prefixes": {
+      "value": 19010.0,
+      "unit": "prefixes",
+      "step": "S02"
+    },
+    "n_late_orders": {
+      "value": 6533.0,
+      "unit": "orders",
+      "step": "S03"
+    },
+    "on_time_rate_pct": {
+      "value": 93.22689336996527,
+      "unit": "%",
+      "step": "S03"
+    },
+    "late_share_pct": {
+      "value": 6.7731066300347305,
+      "unit": "%",
+      "step": "S03"
+    },
+    "mean_lead_time_days": {
+      "value": 12.557692762960851,
+      "unit": "days",
+      "step": "S03"
+    },
+    "p90_lead_time_days": {
+      "value": 23.09678240740741,
+      "unit": "days",
+      "step": "S03"
+    },
+    "mean_delay_late_days": {
+      "value": 10.620848002449105,
+      "unit": "days",
+      "step": "S03"
+    },
+    "n_months": {
+      "value": 23.0,
+      "unit": "months",
+      "step": "S03"
+    },
+    "best_month_late_share_pct": {
+      "value": 0.7547,
+      "unit": "%",
+      "step": "S03"
+    },
+    "worst_month_late_share_pct": {
+      "value": 18.9633,
+      "unit": "%",
+      "step": "S03"
+    },
+    "n_lanes": {
+      "value": 408.0,
+      "unit": "count",
+      "step": "S04"
+    },
+    "n_lanes_30plus": {
+      "value": 124.0,
+      "unit": "count",
+      "step": "S04"
+    },
+    "best_lane_on_time_pct": {
+      "value": 100.0,
+      "unit": "%",
+      "step": "S04"
+    },
+    "worst_lane_on_time_pct": {
+      "value": 68.57142857142857,
+      "unit": "%",
+      "step": "S04"
+    },
+    "n_categories": {
+      "value": 74.0,
+      "unit": "count",
+      "step": "S04"
+    },
+    "best_category_on_time_pct": {
+      "value": 100.0,
+      "unit": "%",
+      "step": "S04"
+    },
+    "worst_category_on_time_pct": {
+      "value": 86.48648648648648,
+      "unit": "%",
+      "step": "S04"
+    },
+    "n_sellers_with_orders": {
+      "value": 2948.0,
+      "unit": "count",
+      "step": "S04"
+    },
+    "n_sellers_ranked": {
+      "value": 615.0,
+      "unit": "count",
+      "step": "S04"
+    },
+    "n_sellers_below_30": {
+      "value": 2333.0,
+      "unit": "count",
+      "step": "S04"
+    },
+    "best_seller_on_time_pct": {
+      "value": 100.0,
+      "unit": "%",
+      "step": "S04"
+    },
+    "worst_seller_on_time_pct": {
+      "value": 63.63636363636363,
+      "unit": "%",
+      "step": "S04"
+    },
+    "median_seller_on_time_pct": {
+      "value": 94.44444444444444,
+      "unit": "%",
+      "step": "S04"
+    },
+    "n_late_single_seller": {
+      "value": 6520.0,
+      "unit": "orders",
+      "step": "S05"
+    },
+    "n_late_excluded_negative": {
+      "value": 24.0,
+      "unit": "orders",
+      "step": "S05"
+    },
+    "n_late_root_cause": {
+      "value": 6496.0,
+      "unit": "orders",
+      "step": "S05"
+    },
+    "seller_cause_share_pct": {
+      "value": 16.517857142857142,
+      "unit": "%",
+      "step": "S05"
+    },
+    "carrier_cause_share_pct": {
+      "value": 83.42056650246306,
+      "unit": "%",
+      "step": "S05"
+    },
+    "n_tie_cause": {
+      "value": 4.0,
+      "unit": "orders",
+      "step": "S05"
+    },
+    "n_sellers_with_late": {
+      "value": 1272.0,
+      "unit": "sellers",
+      "step": "S05"
+    },
+    "n_sellers_pareto80": {
+      "value": 398.0,
+      "unit": "sellers",
+      "step": "S05"
+    },
+    "share_sellers_pareto80_pct": {
+      "value": 31.289308176100626,
+      "unit": "%",
+      "step": "S05"
+    },
+    "n_lanes_with_late": {
+      "value": 211.0,
+      "unit": "lanes",
+      "step": "S05"
+    },
+    "n_lanes_pareto80": {
+      "value": 21.0,
+      "unit": "lanes",
+      "step": "S05"
+    },
+    "share_lanes_pareto80_pct": {
+      "value": 9.95260663507109,
+      "unit": "%",
+      "step": "S05"
+    },
+    "top_lane_late_share_pct": {
+      "value": 21.855828220858893,
+      "unit": "%",
+      "step": "S05"
+    },
+    "n_orders_scored": {
+      "value": 95809.0,
+      "unit": "orders",
+      "step": "S06"
+    },
+    "n_scored_on_time": {
+      "value": 89429.0,
+      "unit": "orders",
+      "step": "S06"
+    },
+    "n_scored_late_1_3": {
+      "value": 1852.0,
+      "unit": "orders",
+      "step": "S06"
+    },
+    "n_scored_late_over_3": {
+      "value": 4528.0,
+      "unit": "orders",
+      "step": "S06"
+    },
+    "mean_score_on_time": {
+      "value": 4.2902637846783485,
+      "unit": "points",
+      "step": "S06"
+    },
+    "mean_score_late_1_3": {
+      "value": 3.291036717062635,
+      "unit": "points",
+      "step": "S06"
+    },
+    "mean_score_late_over_3": {
+      "value": 1.8529151943462898,
+      "unit": "points",
+      "step": "S06"
+    },
+    "score_drop_1_3": {
+      "value": 0.9992270676157133,
+      "unit": "points",
+      "step": "S06"
+    },
+    "score_drop_over_3": {
+      "value": 2.437348590332059,
+      "unit": "points",
+      "step": "S06"
+    }
+  },
+  "outputs": {
+    "S01/dq_log_orders.csv": "3a2e44bbd28404a318dff8e1c378794b8be413f925bc0b1667d598003489a376",
+    "S01/orders_clean.csv": "f91d14a2cc7e19305dca6549ec1ad8da32a671a1c3e214b9221d3f30e9a3392c",
+    "S02/dq_log_full.csv": "61e6e08ff321c7b1f0e94a1a9e7d82621b49cfea324b874d8ba102f78425f388",
+    "S02/geo_zip_clean.csv": "9192af12ca721ca23b2a8ae71702a6e10a9d6619269fc88d1cdb9bf7bdac5487",
+    "S02/order_reviews.csv": "19bceacd3dcd2e4ef7774f391ca58baa8e9711afbf0346e9957f38364fcad608",
+    "S03/c1_monthly.csv": "c6e83dcbcb9f4caf923e70d7884f91a6055fe56413d291b9c3e8a25d6b4f8f1f",
+    "S03/t1_headline_kpis.csv": "59b78d34040f1d4b68c3156b5f4263a79580cdb3a8de707f426f5f6120741e07",
+    "S04/c2_lanes_best_worst.csv": "9f9139e3fe15a57c6facbba0fe3ad0a575d305749c73435524828f9f611aac11",
+    "S04/c3_categories.csv": "ad14995cf175285b2c65e68c053782598ea64101de165a719e07febe5bb3d572",
+    "S04/t2_lanes.csv": "539a12b1bc23ea6654532378a7af77d73814d932918192cfd9d60c3ad540f0a4",
+    "S04/t3_categories.csv": "558dbc96d28d68cee4eeac2685c4538145a397f4cca64c8a980f0ac20bc07aad",
+    "S04/t4_sellers.csv": "d21c86ab7fa308b672d9149ecb91d903a901406eda99e8748b569e46cb7d9463",
+    "S05/c4_cause_share.csv": "dab87a7489f0144aa0ba4db09434f968237715bd3b1ac87354d6b23ffe186bc3",
+    "S05/c5_pareto_sellers.csv": "036c4f3f7c023b6eb7d014a5020a86d41ec391b7e24959e6cc78ec0e4db1d6b2",
+    "S05/c6_pareto_lanes.csv": "b355c66914a9e9e99168e58e9d510084f8dd742b27d41f04bcf8c7c7af01185e",
+    "S05/root_cause_orders.csv": "dbd616626d4535cde9a292b55df2d9c2ad26412c58e91c3d5188152aa62d1b1a",
+    "S05/t5_pareto_groups.csv": "e1821ba5af8af4d5da304420ba94df5a6127aa38194bf0ffb187b214628ecf0c",
+    "S06/t6_review_bands.csv": "4feb786bf550897e17508b58849402aaa084305258df42313c7e1bfdda9de29e",
+    "S07/t7_actions.csv": "a674cd56120e1c172dfa3515ed360561c284aacd03e036f2e8dfa0490e889a17"
+  },
+  "steps": [
+    {
+      "id": "S01",
+      "title": "Clean the orders and build one row per delivered order",
+      "runs": 1
+    },
+    {
+      "id": "S02",
+      "title": "Clean reviews and locations and complete the data-quality log",
+      "runs": 1
+    },
+    {
+      "id": "S03",
+      "title": "Overall delivery performance and the trend by month",
+      "runs": 1
+    },
+    {
+      "id": "S04",
+      "title": "Delivery performance by lane, product category and seller",
+      "runs": 1
+    },
+    {
+      "id": "S05",
+      "title": "Why orders are late - seller or carrier - and which sellers and lanes cause most late orders",
+      "runs": 1
+    },
+    {
+      "id": "S06",
+      "title": "How lateness affects customer review scores",
+      "runs": 1
+    },
+    {
+      "id": "S07",
+      "title": "Three recommended actions",
+      "runs": 1
+    },
+    {
+      "id": "S08",
+      "title": "Write the findings",
+      "runs": 0
+    }
+  ]
+}
