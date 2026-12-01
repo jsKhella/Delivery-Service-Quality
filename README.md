@@ -34,12 +34,8 @@ Olist Brazilian E-Commerce Public Dataset, 9 CSV files, published on Kaggle: <ht
 ## Repository map
 
 ```
-README.md          this page
-DECISIONS.md       the analytical decisions, each with its record and reasons
-VERIFICATION.md    how every number was checked, and what that does not prove
-report/            the report (PDF, Word, Excel), its full tables and charts
-data/              where each source comes from, its columns, small samples
-REPRODUCIBILITY/   code in run order, and scripts to download the data and recompute every number
+Deliverables/      PDF presentation of the research + excel workbook, they're meant to be visioned together.
+Reproducibility/   Code in run order, and scripts to download the data and recompute every number
 ```
 
 ## Reproducibility folder
