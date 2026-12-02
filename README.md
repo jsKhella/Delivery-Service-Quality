@@ -58,7 +58,6 @@ Fragility factors, from largest to smallest influence on the results; the size o
 - Excluded orders (multi-seller, multi-category, negative timings) are not represented in some tables.
 - The first months of 2016 hold only a handful of orders.
 - Review-score gaps are averages, not proof of cause and effect.
-- The data licence and version are unverified.
 
 
 ## Author and contact
