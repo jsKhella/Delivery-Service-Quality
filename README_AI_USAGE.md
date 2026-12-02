@@ -17,7 +17,7 @@ AI can write good analysis code quickly, but it can also make mistakes that look
 
 | Task | Done by |
 |---|---|
-| Questions, definitions, standard for an answer | Me, written down and approved before any data is touched |
+| Questions, definitions, assumptions, answer standard | Me, written down and approved before any data is touched |
 | Planning the steps and the checks each must pass | AI planner (Claude Opus), then approved by me |
 | Finding and assessing data sources | AI scout (Claude Opus); weak sources need my sign-off |
 | Writing and running the code, one step at a time | AI executor (Claude Sonnet; Opus for hard steps) |
@@ -41,7 +41,7 @@ Each AI worker has narrow permissions. For example, the workers that write code 
 
 ## You can check it yourself
 
-The [REPRODUCIBILITY](REPRODUCIBILITY/) folder has the final code of every step in the order it ran, plus the exact software versions. `get_data.py` fetches the public sources, and `reproduce.py` re-runs everything from scratch and compares every number. It ends with **REPRODUCED**, or it lists exactly what differs.
+The 'Reproducibility' folder has the final code of every step in the order it ran, plus the exact software versions. `get_data.py` fetches the public sources, and `reproduce.py` re-runs everything from scratch and compares every number. It ends with **REPRODUCED**, or it lists exactly what differs.
 
 ## How the system keeps improving
 
