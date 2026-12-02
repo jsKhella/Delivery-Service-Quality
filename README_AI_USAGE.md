@@ -4,7 +4,7 @@
 
 - I made this analysis with **CURIOSITY**, an AI research system I designed. It runs on Claude by Anthropic.
 - **The AI did:** finding the data, writing the code (Python and SQL) and drafting the text.
-- **I did:** I chose the questions and fixed definitions, assumptions and checks before any data was seen. I approved every analytical decision and every change of plan, and I read and checked the code. I can write SQL and Python myself.
+- **I did:** I chose the questions and fixed definitions, assumptions and checks before any data was seen. I approved every analytical decision and every change of plan, and I read and checked the code. I can write Python, SQL, Rstudio and SAS myself.
 - **AI is not trusted on its own word.** Automatic scripts with no AI in them decide whether each piece of work passes. Every number in the report can be traced back to the code that produced it, and anyone can recompute every number with one command.
 
 ---
